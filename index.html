@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tap Water Rights — Interactive Reading</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+<style>
+  /* ── LESSON CONFIG ─────────────────────────────────────────────
+     To adapt this file for a new text, only edit the LESSON object
+     in the <script> section below. Everything else is the engine.
+  ──────────────────────────────────────────────────────────────── */
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --accent: #c0392b;
+    --accent2: #e67e22;
+    --bg: #0e0e0e;
+    --bg2: #161616;
+    --bg3: #1e1e1e;
+    --border: rgba(255,255,255,0.08);
+    --border-hover: rgba(255,255,255,0.18);
+    --text: #f0ede8;
+    --text-muted: #888;
+    --text-dim: #555;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── PROGRESS BAR ── */
+  #progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    z-index: 200;
+    transition: width 0.4s ease;
+    width: 20%;
+  }
+
+  /* ── SCORE PILL ── */
+  .score-pill {
+    position: fixed;
+    top: 16px; right: 16px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 6px 14px;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .score-pill .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; } 50% { opacity: 0.3; }
+  }
+
+  /* ── CONTAINER ── */
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 60px 20px 80px;
+  }
+
+  /* ── PHASE VISIBILITY ── */
+  .phase { display: none; }
+  .phase.active { display: block; animation: fadeUp 0.5s ease both; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── HEADER ── */
+  .lesson-header { margin-bottom: 2.5rem; }
+  .lesson-eyebrow {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+  }
+  .lesson-header h1 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: normal;
+    line-height: 1.2;
+    color: var(--text);
+    margin-bottom: 0.75rem;
+  }
+  .lesson-header p {
+    font-size: 1rem;
+    color: var(--text-muted);
+    font-style: italic;
+    line-height: 1.6;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .card-title {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 1.25rem;
+  }
+
+  /* ── SURVEY ── */
+  .survey-q { margin-bottom: 1.75rem; }
+  .survey-q:last-child { margin-bottom: 0; }
+  .survey-q-text {
+    font-size: 0.95rem;
+    color: var(--text);
+    margin-bottom: 0.9rem;
+    line-height: 1.5;
+  }
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 8px;
+  }
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    background: var(--bg3);
+    user-select: none;
+  }
+  .opt:hover { border-color: var(--border-hover); color: var(--text); }
+  .opt input { display: none; }
+  .opt .radio-circle {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--text-dim);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .opt input:checked ~ .opt-text { color: var(--text); }
+  .opt:has(input:checked) {
+    border-color: var(--accent);
+    background: rgba(192,57,43,0.08);
+    color: var(--text);
+  }
+  .opt:has(input:checked) .radio-circle {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .opt:has(input:checked) .radio-circle::after {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: white;
+  }
+
+  /* ── BUTTON ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 1.5rem;
+  }
+  .btn:hover { background: #a93226; transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border-hover);
+    color: var(--text-muted);
+  }
+  .btn-ghost:hover { background: var(--bg3); color: var(--text); }
+
+  /* ── READING PARAGRAPHS ── */
+  .reading-intro {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.05em;
+    margin-bottom: 1.5rem;
+  }
+  .para {
+    font-size: 1rem;
+    line-height: 1.85;
+    color: #ccc;
+    padding: 1.25rem 1.5rem;
+    border-left: 2px solid var(--border);
+    margin-bottom: 1rem;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: var(--bg2);
+    cursor: default;
+    transition: all 0.2s;
+  }
+  .para:hover { border-left-color: var(--accent2); background: var(--bg3); color: var(--text); }
+  .para.active { border-left-color: var(--accent); color: var(--text); background: var(--bg3); }
+
+  /* ── VOCABULARY WORD + TOOLTIP ── */
+  .vw {
+    background: rgba(230,126,34,0.15);
+    color: var(--accent2);
+    border-bottom: 1px dashed var(--accent2);
+    padding: 1px 3px;
+    border-radius: 3px;
+    cursor: pointer;
+    position: relative;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .vw:hover { background: rgba(230,126,34,0.28); }
+  .vw::after {
+    content: attr(data-def);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a1a1a;
+    border: 1px solid var(--accent2);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    width: 220px;
+    font-size: 0.78rem;
+    font-style: normal;
+    line-height: 1.5;
+    color: var(--text);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s, visibility 0.15s;
+    z-index: 999;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    white-space: normal;
+    text-align: left;
+    font-weight: normal;
+  }
+  .vw:hover::after,
+  .vw:focus::after,
+  .vw.tip-open::after {
+    opacity: 1;
+    visibility: visible;
+  }
+
+
+  /* ── GAMES ── */
+  .game-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .game-tile {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem 1.25rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg2);
+  }
+  .game-tile:hover { border-color: var(--accent); background: var(--bg3); transform: translateY(-3px); }
+  .game-tile .ti { font-size: 2rem; margin-bottom: 0.75rem; display: block; color: var(--accent2); }
+  .game-tile h3 { font-size: 0.95rem; font-weight: normal; margin-bottom: 0.4rem; }
+  .game-tile p { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+
+  #game-area { margin-top: 1rem; }
+
+  /* ── DRAG & MATCH GAME ── */
+  .match-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 1rem;
+  }
+  @media (max-width: 540px) { .match-layout { grid-template-columns: 1fr; } }
+  .match-col-label {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .match-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    line-height: 1.4;
+    margin-bottom: 8px;
+    transition: all 0.2s;
+    background: var(--bg3);
+  }
+  .word-item { cursor: grab; color: var(--accent2); border-left: 3px solid var(--accent2); }
+  .word-item:active { cursor: grabbing; opacity: 0.5; }
+  .def-item { cursor: default; color: var(--text-muted); min-height: 56px; display: flex; align-items: center; }
+  .def-item.drag-over { border-color: var(--accent2); background: rgba(230,126,34,0.08); }
+  .match-item.correct { border-color: #27ae60; background: rgba(39,174,96,0.1); color: #2ecc71; }
+  .match-item.incorrect { border-color: var(--accent); animation: shake 0.4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+  /* ── SYNONYM MATCHER ── */
+  .syn-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 1rem;
+  }
+  @media (max-width: 500px) { .syn-layout { grid-template-columns: 1fr; gap: 24px; } }
+  .syn-col-label {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .syn-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 0.875rem;
+    margin-bottom: 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    background: var(--bg3);
+    color: var(--text-muted);
+  }
+  .syn-item:hover:not(.matched) { border-color: var(--border-hover); color: var(--text); }
+  .syn-item.selected { border-color: #3498db; background: rgba(52,152,219,0.12); color: var(--text); }
+  .syn-item.matched { border-color: #27ae60; background: rgba(39,174,96,0.1); color: #2ecc71; cursor: default; }
+  .syn-item.wrong { border-color: var(--accent); background: rgba(192,57,43,0.1); animation: shake 0.4s; }
+
+  /* ── QUIZ ── */
+  .quiz-q {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+    background: var(--bg2);
+  }
+  .quiz-q-text { font-size: 0.95rem; margin-bottom: 1rem; line-height: 1.5; }
+  .quiz-q-text strong {
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    display: block;
+    margin-bottom: 6px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: normal;
+  }
+
+  /* ── COMPLETION ── */
+  .completion-header { text-align: center; padding: 2rem 0; }
+  .completion-header h2 { font-size: 2.2rem; font-weight: normal; margin-bottom: 0.75rem; }
+  .completion-header p { color: var(--text-muted); font-style: italic; }
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    margin: 2rem 0;
+  }
+  .stat-box {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    text-align: center;
+  }
+  .stat-val { font-size: 2rem; font-family: 'Courier New', monospace; color: var(--accent2); display: block; }
+  .stat-label { font-size: 0.75rem; color: var(--text-dim); margin-top: 4px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .takeaway {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    background: var(--bg2);
+  }
+  .takeaway i { color: var(--accent2); margin-top: 2px; flex-shrink: 0; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1a1a1a;
+    border: 1px solid var(--border-hover);
+    border-radius: var(--radius-sm);
+    padding: 10px 20px;
+    font-size: 0.875rem;
+    z-index: 500;
+    opacity: 0;
+    transition: all 0.25s;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── MISC ── */
+  .phase-label {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 2rem;
+  }
+  .divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+<div class="score-pill">
+  <div class="dot"></div>
+  <span id="score-val">0</span> pts
+</div>
+<div id="toast"></div>
+
+<div class="container">
+
+  <!-- ════════════════════════════════ PRE-READING ════════════════════════════════ -->
+  <div class="phase active" id="ph-pre">
+    <div class="phase-label">Phase 1 of 4 — Pre-Reading</div>
+    <div class="lesson-header">
+      <div class="lesson-eyebrow" id="hdr-eyebrow"></div>
+      <h1 id="hdr-title"></h1>
+      <p id="hdr-subtitle"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Before you read — share your thoughts</div>
+      <div id="survey-container"></div>
+      <button class="btn" onclick="goReading()">
+        <i class="fas fa-book-open"></i> Start Reading
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════ READING ════════════════════════════════ -->
+  <div class="phase" id="ph-reading">
+    <div class="phase-label">Phase 2 of 4 — Reading</div>
+    <div class="lesson-header">
+      <h1 id="read-title"></h1>
+    </div>
+    <p class="reading-intro">Tap any <span style="color:var(--accent2);border-bottom:1px dashed var(--accent2)">highlighted word</span> to see its meaning.</p>
+    <div id="reading-container"></div>
+    <button class="btn" onclick="goGames()" style="margin-top:2rem">
+      <i class="fas fa-puzzle-piece"></i> Go to Vocabulary Games
+    </button>
+  </div>
+
+  <!-- ════════════════════════════════ GAMES ════════════════════════════════ -->
+  <div class="phase" id="ph-games">
+    <div class="phase-label">Phase 3 of 4 — Vocabulary Games</div>
+    <div class="lesson-header">
+      <h1>Vocabulary Games</h1>
+      <p>Choose a game to practise the words from the text.</p>
+    </div>
+
+    <div class="game-tiles">
+      <div class="game-tile" onclick="launchDragMatch()">
+        <span class="fas fa-grip-lines ti"></span>
+        <h3>Drag & Match</h3>
+        <p>Drag terms to their correct definitions</p>
+      </div>
+      <div class="game-tile" onclick="launchSynonyms()">
+        <span class="fas fa-link ti"></span>
+        <h3>Synonym Matcher</h3>
+        <p>Connect advanced words with simpler equivalents</p>
+      </div>
+      <div class="game-tile" onclick="launchQuickFire()">
+        <span class="fas fa-bolt ti"></span>
+        <h3>Quick-Fire Quiz</h3>
+        <p>Choose the correct definition under pressure</p>
+      </div>
+    </div>
+
+    <div id="game-area"></div>
+
+    <button class="btn" onclick="goPost()" style="margin-top:2rem">
+      <i class="fas fa-trophy"></i> Final Comprehension Test
+    </button>
+  </div>
+
+  <!-- ════════════════════════════════ POST-READING ════════════════════════════════ -->
+  <div class="phase" id="ph-post">
+    <div class="phase-label">Phase 4 of 4 — Comprehension Test</div>
+    <div class="lesson-header">
+      <h1>Final Challenge</h1>
+      <p>Answer the questions based on what you read.</p>
+    </div>
+    <div id="quiz-container"></div>
+    <button class="btn" onclick="showCompletion()">
+      <i class="fas fa-check"></i> Submit Answers
+    </button>
+  </div>
+
+  <!-- ════════════════════════════════ COMPLETION ════════════════════════════════ -->
+  <div class="phase" id="ph-done">
+    <div class="completion-header">
+      <h2>Well done!</h2>
+      <p>You've completed the reading activity.</p>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box"><span class="stat-val" id="s-score">0</span><div class="stat-label">Total Score</div></div>
+      <div class="stat-box"><span class="stat-val" id="s-vocab">0</span><div class="stat-label">Words Explored</div></div>
+      <div class="stat-box"><span class="stat-val" id="s-quiz">0%</span><div class="stat-label">Quiz Accuracy</div></div>
+      <div class="stat-box"><span class="stat-val" id="s-time">0</span><div class="stat-label">Minutes Spent</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Key Takeaways</div>
+      <div id="takeaways-container"></div>
+    </div>
+    <button class="btn btn-ghost" onclick="restart()">
+      <i class="fas fa-redo"></i> Start Again
+    </button>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   LESSON CONFIG — edit this object to use a different text
+   ═══════════════════════════════════════════════════════════════════════ */
+const LESSON = {
+  eyebrow: "Legal Dispatch · Italy",
+  title: "No Right to Tap Water",
+  subtitle: "A tourist's refusal to pay for bottled water ends up at Italy's highest court",
+
+  survey: [
+    {
+      id: "s1",
+      question: "If you're eating at a restaurant, should tap water be available for free?",
+      options: ["Yes, always", "Yes, but only on request", "No — restaurants set their own rules", "It depends on the country"]
+    },
+    {
+      id: "s2",
+      question: "Is access to drinking water a human right?",
+      options: ["Yes, absolutely", "Yes, but not in a restaurant context", "Only a basic minimum quantity", "No, it's a commercial good"]
+    },
+    {
+      id: "s3",
+      question: "How far would you take a dispute like this?",
+      options: ["I'd just pay and move on", "I'd complain to the manager", "I'd leave a bad review", "I'd consider legal action"]
+    }
+  ],
+
+  paragraphs: [
+    {
+      text: `A tourist's simple request for a glass of tap water at a hotel restaurant in the Italian Dolomites has <vw>culminated</vw> in Italy's top court ruling that being served water from the tap is not a consumer right, after a lengthy and costly legal <vw>saga</vw>.`
+    },
+    {
+      text: `The case dates back to 2019 when the woman spent a week at the five-star hotel in the ski resort of Corvara, in Badia, over Christmas and new year. She was on a half-board deal with the evening meal included, except for drinks.`
+    },
+    {
+      text: `According to Italian press reports, the woman repeatedly asked for tap water with her meal, even offering to pay for it. This was refused and instead she arrived at dinner each night to find a 0.75-litre bottle of mineral water, costing €7, on the table.`
+    },
+    {
+      text: `During her stay, the tourist complained about "constantly being denied the opportunity to consume tap water, and instead being forced to purchase bottled water", citing court papers.`
+    },
+    {
+      text: `The woman then pursued legal action, arguing water was "a natural resource and a universal human right" and that "the free provision of a minimum <vw>vital</vw> quantity is necessary to meet <vw>essential</vw> needs and must be guaranteed".`
+    },
+    {
+      text: `The woman considered tap water to be an <vw>integral</vw> part of the service at a restaurant or hotel, "much like finding a bed with sheets, a warm room and soap in the bathroom". She sought €2,700 in <vw>compensation</vw> for the "economic damage and emotional distress" suffered.`
+    },
+    {
+      text: `The first and second-instance courts dismissed her case and the woman then appealed to the <vw>supreme court of cassation</vw>. That court confirmed there was no law in Italy <vw>obliging</vw> restaurant managers or hoteliers to serve customers tap water, and dismissed the case too.`
+    },
+    {
+      text: `Asking for free tap water at a restaurant in Italy is generally considered a <vw>breach of etiquette</vw>, especially if the server has already offered the choice of a bottle of natural or sparkling water. But customers are becoming bolder, with many seeking to avoid using plastic, and more restaurants now offer <vw>filtered water</vw>.`
+    }
+  ],
+
+  vocabulary: {
+    "culminated":             "reached its final result after a series of events",
+    "saga":                   "a long and complicated series of events",
+    "vital":                  "absolutely necessary; essential for life",
+    "essential":              "completely necessary; indispensable",
+    "integral":               "a necessary and important part of something; built-in",
+    "compensation":           "money paid to make up for loss or harm suffered",
+    "supreme court of cassation": "Italy's highest court of appeal, which reviews legal decisions",
+    "obliging":               "requiring someone by law to do something",
+    "breach of etiquette":    "breaking an accepted social rule or custom",
+    "filtered water":         "tap water cleaned through a purification system and served in a jug"
+  },
+
+  synonyms: {
+    "culminated":   "ended",
+    "saga":         "story",
+    "vital":        "essential",
+    "integral":     "fundamental",
+    "compensation": "reimbursement",
+    "obliging":     "requiring",
+    "pursued":      "followed",
+    "dismissed":    "rejected"
+  },
+
+  quiz: [
+    {
+      q: "Where did the events take place?",
+      opts: ["A restaurant in Rome", "A five-star hotel in the Dolomites", "A café in Milan", "A guesthouse in Sicily"],
+      a: 1
+    },
+    {
+      q: "How much did the bottled water cost per night?",
+      opts: ["€3", "€5", "€7", "€10"],
+      a: 2
+    },
+    {
+      q: "What did the woman argue water was?",
+      opts: ["A luxury service", "A universal human right", "A hotel amenity", "A legal obligation"],
+      a: 1
+    },
+    {
+      q: "How much compensation did she seek?",
+      opts: ["€700", "€1,200", "€2,700", "€5,000"],
+      a: 2
+    },
+    {
+      q: "What did Italy's supreme court decide?",
+      opts: [
+        "Restaurants must provide tap water on request",
+        "She was owed partial compensation",
+        "No law obliges restaurants to serve tap water",
+        "The hotel acted unlawfully"
+      ],
+      a: 2
+    },
+    {
+      q: "What social trend does the article mention?",
+      opts: [
+        "Customers drinking less water overall",
+        "More restaurants offering filtered water",
+        "Hotels removing bottled water",
+        "A new EU directive on tap water"
+      ],
+      a: 1
+    }
+  ],
+
+  takeaways: [
+    { icon: "fas fa-gavel",     text: "Italy's highest court ruled there is no legal obligation for restaurants to serve tap water." },
+    { icon: "fas fa-tint",      text: "The case ran through three levels of court before being finally dismissed." },
+    { icon: "fas fa-leaf",      text: "Environmental concerns about plastic are changing customer expectations, and more restaurants now offer filtered water." },
+    { icon: "fas fa-balance-scale", text: "The ruling highlights a tension between consumer rights, business autonomy, and cultural norms around dining." }
+  ]
+};
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ENGINE — do not edit below this line for a new lesson
+   ═══════════════════════════════════════════════════════════════════════ */
+
+let score = 0;
+let vocabSeen = new Set();
+let quizCorrect = 0;
+let startTime = Date.now();
+let currentPhase = 0;
+const phases = ['ph-pre','ph-reading','ph-games','ph-post','ph-done'];
+
+/* ── build pre-reading ── */
+function buildPre() {
+  document.getElementById('hdr-eyebrow').textContent = LESSON.eyebrow;
+  document.getElementById('hdr-title').textContent = LESSON.title;
+  document.getElementById('hdr-subtitle').textContent = LESSON.subtitle;
+
+  const el = document.getElementById('survey-container');
+  el.innerHTML = LESSON.survey.map(q => `
+    <div class="survey-q">
+      <div class="survey-q-text">${q.question}</div>
+      <div class="options-grid">
+        ${q.options.map((opt,i) => `
+          <label class="opt">
+            <input type="radio" name="${q.id}" value="${i}">
+            <div class="radio-circle"></div>
+            <span class="opt-text">${opt}</span>
+          </label>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ── build reading ── */
+function buildReading() {
+  document.getElementById('read-title').textContent = LESSON.title;
+  const container = document.getElementById('reading-container');
+  container.innerHTML = LESSON.paragraphs.map((p, i) => {
+    const html = p.text.replace(/<vw>(.*?)<\/vw>/g, (_, word) => {
+      const def  = (LESSON.vocabulary[word] || '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      const safe = word.replace(/"/g, '&quot;');
+      // data-def drives the CSS ::after tooltip — no JS positioning needed
+      return `<span class="vw" tabindex="0" role="button" data-word="${safe}" data-def="${def}">${word}</span>`;
+    });
+    return `<div class="para" id="para-${i}">${html}</div>`;
+  }).join('');
+
+  // Mobile: tap toggles .tip-open (hover doesn't fire on touch screens)
+  container.addEventListener('click', e => {
+    const span = e.target.closest('.vw');
+    if (!span) { document.querySelectorAll('.vw.tip-open').forEach(s=>s.classList.remove('tip-open')); return; }
+    e.stopPropagation();
+    const isOpen = span.classList.contains('tip-open');
+    document.querySelectorAll('.vw.tip-open').forEach(s => s.classList.remove('tip-open'));
+    if (!isOpen) span.classList.add('tip-open');
+    const word = span.dataset.word;
+    if (word && !vocabSeen.has(word)) { vocabSeen.add(word); addScore(3); }
+  });
+
+  if (!window._vocabDismissAdded) {
+    document.addEventListener('click', () => document.querySelectorAll('.vw.tip-open').forEach(s=>s.classList.remove('tip-open')));
+    window._vocabDismissAdded = true;
+  }
+}
+
+/* ── DRAG & MATCH ── */
+function launchDragMatch() {
+  const vocab = Object.entries(LESSON.vocabulary).slice(0, 6);
+  const words = vocab.map(([w])=>w);
+  const defs  = shuffle(vocab.map(([,d])=>d));
+  let dragged = null;
+  let matched = 0;
+
+  document.getElementById('game-area').innerHTML = `
+    <div class="card">
+      <div class="card-title">Drag each term onto its correct definition</div>
+      <div class="match-layout">
+        <div>
+          <div class="match-col-label">Terms</div>
+          ${words.map(w=>`<div class="match-item word-item" draggable="true" data-word="${w}">${w}</div>`).join('')}
+        </div>
+        <div>
+          <div class="match-col-label">Definitions</div>
+          ${defs.map((d,i)=>`<div class="match-item def-item" data-def="${d}" id="def-slot-${i}">${d}</div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+
+  document.querySelectorAll('.word-item').forEach(el => {
+    el.addEventListener('dragstart', () => { dragged = el; el.style.opacity='0.4'; });
+    el.addEventListener('dragend',   () => { el.style.opacity='1'; });
+  });
+
+  document.querySelectorAll('.def-item').forEach(slot => {
+    slot.addEventListener('dragover',  e => { e.preventDefault(); slot.classList.add('drag-over'); });
+    slot.addEventListener('dragleave', ()  => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', e => {
+      e.preventDefault();
+      slot.classList.remove('drag-over');
+      if (!dragged || slot.classList.contains('correct')) return;
+      const word = dragged.dataset.word;
+      const def  = slot.dataset.def;
+      const ok   = LESSON.vocabulary[word] === def;
+      if (ok) {
+        slot.classList.add('correct');
+        dragged.classList.add('correct');
+        dragged.setAttribute('draggable','false');
+        addScore(20);
+        matched++;
+        if (matched === words.length) toast('All matched! +50 bonus');
+      } else {
+        slot.classList.add('incorrect');
+        dragged.classList.add('incorrect');
+        setTimeout(()=>{ slot.classList.remove('incorrect'); dragged.classList.remove('incorrect'); }, 600);
+      }
+    });
+  });
+}
+
+/* ── SYNONYM MATCHER ── */
+function launchSynonyms() {
+  const pairs  = Object.entries(LESSON.synonyms);
+  const words  = pairs.map(([w])=>w);
+  const syns   = shuffle(pairs.map(([,s])=>s));
+  let sel      = null;
+  let matched  = 0;
+
+  document.getElementById('game-area').innerHTML = `
+    <div class="card">
+      <div class="card-title">Tap a word, then tap its simpler synonym</div>
+      <div class="syn-layout">
+        <div>
+          <div class="syn-col-label">Advanced words</div>
+          ${words.map(w=>`<div class="syn-item" data-word="${w}" data-type="word">${w}</div>`).join('')}
+        </div>
+        <div>
+          <div class="syn-col-label">Simple synonyms</div>
+          ${syns.map(s=>`<div class="syn-item" data-word="${s}" data-type="syn">${s}</div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+
+  document.querySelectorAll('.syn-item').forEach(el => {
+    el.addEventListener('click', () => {
+      if (el.classList.contains('matched')) return;
+
+      if (!sel) {
+        el.classList.add('selected');
+        sel = el;
+        return;
+      }
+      if (sel === el) {
+        el.classList.remove('selected');
+        sel = null;
+        return;
+      }
+
+      const a = sel, b = el;
+      const word = a.dataset.type === 'word' ? a.dataset.word : b.dataset.word;
+      const syn  = a.dataset.type === 'syn'  ? a.dataset.word : b.dataset.word;
+      const ok   = LESSON.synonyms[word] === syn;
+
+      if (ok) {
+        a.classList.remove('selected'); a.classList.add('matched');
+        b.classList.add('matched');
+        addScore(15); matched++;
+        if (matched === pairs.length) toast('All synonyms matched! +30 bonus'); addScore(30);
+      } else {
+        a.classList.add('wrong'); b.classList.add('wrong');
+        setTimeout(()=>{ a.classList.remove('wrong','selected'); b.classList.remove('wrong'); }, 600);
+      }
+      sel = null;
+    });
+  });
+}
+
+/* ── QUICK-FIRE QUIZ ── */
+function launchQuickFire() {
+  const items = shuffle(Object.entries(LESSON.vocabulary)).slice(0, 8);
+  let idx = 0, correct = 0;
+
+  function render() {
+    if (idx >= items.length) {
+      document.getElementById('game-area').innerHTML = `
+        <div class="card" style="text-align:center">
+          <div style="font-size:2rem;margin-bottom:1rem;">${correct >= 6 ? '🎉' : '💪'}</div>
+          <p style="font-size:1.1rem">You got <strong>${correct}/${items.length}</strong> correct</p>
+        </div>`;
+      addScore(correct * 8);
+      return;
+    }
+    const [word, correctDef] = items[idx];
+    const wrongs = shuffle(Object.values(LESSON.vocabulary).filter(d => d !== correctDef)).slice(0, 3);
+    const opts   = shuffle([correctDef, ...wrongs]);
+
+    document.getElementById('game-area').innerHTML = `
+      <div class="card">
+        <div class="card-title">Question ${idx+1} of ${items.length}</div>
+        <p style="font-size:1rem;margin-bottom:1.25rem">What does <strong style="color:var(--accent2)">"${word}"</strong> mean?</p>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${opts.map(opt=>`<button onclick="qfAnswer(this,'${opt.replace(/'/g,"\\'")}','${correctDef.replace(/'/g,"\\'")}',${idx})" style="text-align:left;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;font-size:0.875rem;color:var(--text-muted);transition:all 0.2s;font-family:Georgia,serif">${opt}</button>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  window.qfAnswer = function(btn, chosen, correct_def, i) {
+    document.querySelectorAll('#game-area button').forEach(b => b.onclick = null);
+    if (chosen === correct_def) {
+      btn.style.background = 'rgba(39,174,96,0.15)';
+      btn.style.borderColor = '#27ae60';
+      btn.style.color = '#2ecc71';
+      correct++;
+    } else {
+      btn.style.background = 'rgba(192,57,43,0.15)';
+      btn.style.borderColor = 'var(--accent)';
+      btn.style.color = '#e74c3c';
+      document.querySelectorAll('#game-area button').forEach(b => {
+        if (b.textContent.trim() === correct_def) { b.style.background='rgba(39,174,96,0.12)'; b.style.borderColor='#27ae60'; b.style.color='#2ecc71'; }
+      });
+    }
+    idx++;
+    setTimeout(render, 900);
+  };
+
+  render();
+}
+
+/* ── BUILD QUIZ ── */
+function buildQuiz() {
+  document.getElementById('quiz-container').innerHTML = LESSON.quiz.map((q,i) => `
+    <div class="quiz-q">
+      <div class="quiz-q-text"><strong>Question ${i+1}</strong>${q.q}</div>
+      <div class="options-grid">
+        ${q.opts.map((opt,j) => `
+          <label class="opt">
+            <input type="radio" name="qq${i}" value="${j}">
+            <div class="radio-circle"></div>
+            <span class="opt-text">${opt}</span>
+          </label>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ── SHOW COMPLETION ── */
+function showCompletion() {
+  let correct = 0;
+  LESSON.quiz.forEach((q,i) => {
+    const sel = document.querySelector(`input[name="qq${i}"]:checked`);
+    if (sel && parseInt(sel.value) === q.a) correct++;
+  });
+  quizCorrect = correct;
+  addScore(correct * 15);
+
+  const mins = Math.max(1, Math.round((Date.now()-startTime)/60000));
+  document.getElementById('s-score').textContent = score;
+  document.getElementById('s-vocab').textContent = vocabSeen.size;
+  document.getElementById('s-quiz').textContent  = Math.round((correct/LESSON.quiz.length)*100) + '%';
+  document.getElementById('s-time').textContent  = mins;
+
+  document.getElementById('takeaways-container').innerHTML =
+    LESSON.takeaways.map(t => `
+      <div class="takeaway"><i class="${t.icon}"></i><span>${t.text}</span></div>
+    `).join('');
+
+  goPhase(4);
+}
+
+/* ── PHASE NAVIGATION ── */
+function goReading() {
+  const checked = document.querySelectorAll('#ph-pre input:checked').length;
+  addScore(checked * 5);
+  goPhase(1);
+}
+function goGames()   { goPhase(2); }
+function goPost()    { goPhase(3); }
+
+function goPhase(n) {
+  currentPhase = n;
+  phases.forEach((id,i) => {
+    document.getElementById(id).classList.toggle('active', i === n);
+  });
+  document.getElementById('progress-bar').style.width = ((n+1)/phases.length * 100) + '%';
+  window.scrollTo(0,0);
+}
+
+/* ── UTILITIES ── */
+function addScore(n) {
+  score += n;
+  document.getElementById('score-val').textContent = score;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function restart() {
+  score = 0; vocabSeen = new Set(); quizCorrect = 0; startTime = Date.now();
+  document.getElementById('score-val').textContent = '0';
+  buildPre(); buildReading(); buildQuiz();
+  goPhase(0);
+}
+
+/* ── INIT ── */
+buildPre();
+buildReading();
+buildQuiz();
+</script>
+</body>
+</html>
